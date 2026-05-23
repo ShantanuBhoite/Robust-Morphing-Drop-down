@@ -1,0 +1,411 @@
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robust Dropdown Component Template</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .morph-dropdown {
+            --morph-bg-color: rgb(31 41 55);
+            --morph-text-color: rgb(229 231 235);
+            --morph-accent-color: rgb(147 51 234);
+            --morph-hover-bg: rgba(167, 139, 250, 0.15);
+            
+            --morph-trigger-min-height: 4rem;
+            --morph-menu-max-height: 380px;
+            --morph-blur-height: 2rem;
+            
+            --morph-fall-duration: 0.8s;
+            --morph-bounce-timing: cubic-bezier(0.34, 1.56, 0.64, 1.05);
+            --morph-fall-timing: cubic-bezier(0.6, 0, 0.9, 0.6);
+        }
+
+        .morph-dropdown {
+            position: relative;
+            width: 100%; 
+            background-color: var(--morph-accent-color);
+            border-radius: 1rem; 
+            transition: border-radius 0.3s ease, background-color 0.3s;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            z-index: 50;
+        }
+
+        .morph-dropdown.menu-open {
+            border-radius: 1rem 1rem 0 0;
+            z-index: 60;
+        }
+
+        .morph-trigger {
+            min-height: var(--morph-trigger-min-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            user-select: none;
+            gap: 0.5rem;
+        }
+
+        .morph-panel {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--morph-bg-color);
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            border-radius: 0 0 1rem 1rem;
+            transition: max-height 0.3s ease-out, opacity 0.2s;
+            transform-origin: top;
+        }
+
+        .morph-dropdown.menu-open .morph-panel {
+            max-height: var(--morph-menu-max-height);
+            opacity: 1;
+            transition: max-height 0.5s var(--morph-bounce-timing), opacity 0.1s;
+        }
+
+        .morph-panel.impact-stretch {
+            animation: morph-panel-stretch-anim 0.4s ease-out forwards;
+        }
+
+        @keyframes morph-panel-stretch-anim {
+            0% { transform: scaleY(1); }
+            40% { transform: scaleY(1.03); }
+            100% { transform: scaleY(1); }
+        }
+
+        .morph-viewport {
+            max-height: var(--morph-menu-max-height);
+            overflow-y: auto;
+            padding: 0.5rem;
+            padding-right: 0.25rem; 
+            scrollbar-width: thin;
+            scrollbar-color: var(--morph-accent-color) transparent;
+        }
+
+        .morph-viewport::-webkit-scrollbar {
+            width: 4px;
+        }
+        .morph-viewport::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .morph-viewport::-webkit-scrollbar-thumb {
+            background-color: var(--morph-accent-color);
+            border-radius: 10px;
+        }
+
+        .morph-scrollbar-mask {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 10px;
+            height: 100%;
+            background-color: var(--morph-bg-color);
+            z-index: 30;
+            pointer-events: none;
+            transform-origin: top;
+        }
+
+        .morph-dropdown.menu-open .morph-scrollbar-mask {
+            animation: morph-reveal-scroll-anim var(--morph-fall-duration) var(--morph-fall-timing) forwards;
+        }
+
+        @keyframes morph-reveal-scroll-anim {
+            from { transform: scaleY(1); }
+            to { transform: scaleY(0); }
+        }
+
+        .morph-blur-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 8px; 
+            height: var(--morph-blur-height);
+            background: linear-gradient(to top, var(--morph-bg-color) 10%, transparent);
+            pointer-events: none;
+            z-index: 20;
+            border-radius: 0 0 0 1rem;
+        }
+
+        .morph-blur-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 8px;
+            height: var(--morph-blur-height);
+            background: linear-gradient(to bottom, var(--morph-bg-color) 10%, transparent);
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .morph-panel.show-top-blur .morph-blur-top {
+            opacity: 1;
+        }
+
+        .morph-icon-container {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .morph-action-icon {
+            position: absolute;
+            width: 60%;
+            height: 60%;
+            color: white;
+            stroke-width: 2.5;
+        }
+
+        .morph-icon-faller {
+            opacity: 1;
+            transform: translateY(0);
+            z-index: 10;
+        }
+
+        .morph-dropdown.menu-open .morph-icon-faller {
+            animation: morph-fall-down-anim var(--morph-fall-duration) var(--morph-fall-timing) forwards;
+        }
+
+        @keyframes morph-fall-down-anim {
+            0% { transform: translateY(0); opacity: 1; }
+            10% { opacity: 0.5; }
+            90% { 
+                transform: translateY(var(--calculated-fall-distance, 350px)); 
+                opacity: 0.5; 
+            }
+            100% { 
+                transform: translateY(var(--calculated-fall-distance, 350px)); 
+                opacity: 0; 
+            }
+        }
+
+        .morph-icon-closer {
+            opacity: 0;
+            transform: rotate(-180deg) scale(0.5);
+            z-index: 20;
+        }
+
+        .morph-dropdown.menu-open .morph-icon-closer {
+            animation: morph-rotate-in-anim 0.7s var(--morph-bounce-timing) forwards;
+        }
+
+        @keyframes morph-rotate-in-anim {
+            0% { opacity: 0.3; transform: rotate(-180deg) scale(0.8); }
+            60% { transform: rotate(10deg) scale(1.1); }
+            100% { opacity: 1; transform: rotate(0deg) scale(1); }
+        }
+
+        .morph-item {
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.25rem;
+            margin-right: 0.5rem;
+            color: var(--morph-text-color);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            white-space: normal;
+            word-wrap: break-word;
+            line-height: 1.4;
+            transition: background-color 0.2s ease, transform 0.1s ease, color 0.2s;
+        }
+
+        .morph-item:hover {
+            background-color: var(--morph-hover-bg);
+            color: white;
+            transform: translateX(4px); 
+        }
+
+        .morph-item.clicked {
+            animation: morph-click-bounce-anim 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background-color: var(--morph-accent-color);
+            color: white;
+        }
+
+        @keyframes morph-click-bounce-anim {
+            0% { transform: scale(1); }
+            30% { transform: scale(0.95); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 bg-slate-900">
+
+    <div class="w-full max-w-md">
+
+        <div class="morph-dropdown" data-placeholder="Select an Option">
+            <input type="hidden" name="my-dropdown-input" value="">
+            
+            <div class="morph-trigger">
+                <span class="morph-trigger-text text-white font-bold text-lg tracking-wide break-words">Select an Option</span>
+                <div class="morph-icon-container">
+                    <svg class="morph-icon-faller morph-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                    <svg class="morph-icon-closer morph-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="morph-panel">
+                <div class="morph-scrollbar-mask"></div>
+                <div class="morph-blur-top"></div>
+
+                <div class="morph-viewport">
+                    <div class="morph-item" data-value="option_1">Option One</div>
+                    <div class="morph-item" data-value="option_2">Option Two</div>
+                    <div class="morph-item" data-value="option_3">Option Three</div>
+                    <div class="morph-item" data-value="option_4">Option Four</div>
+                    <div class="morph-item" data-value="option_5">Option Five</div>
+                    <div class="morph-item" data-value="option_6">Option Six</div>
+                    <div class="morph-item" data-value="option_7">Option Seven</div>
+                    <div class="morph-item" data-value="option_8">Option Eight</div>
+                    <div class="morph-item" data-value="option_9">Option Nine</div>
+                    <div class="morph-item" data-value="option_10">Option Ten</div>
+                    <div class="morph-item" data-value="option_11">Option Eleven</div>
+                    <div class="morph-item" data-value="option_12">Option Twelve</div>
+                    <div class="morph-item" data-value="option_13">Option Thirteen</div>
+                    <div class="morph-item" data-value="option_14">Option Fourteen</div>
+                    <div class="morph-item" data-value="option_15">Option Fifteen</div>
+                    <div style="height: var(--morph-blur-height);"></div>
+                </div>
+
+                <div class="morph-blur-bottom"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            class SingleMorphDropdown {
+                constructor(element) {
+                    this.container = element;
+                    this.trigger = this.container.querySelector('.morph-trigger');
+                    this.triggerText = this.container.querySelector('.morph-trigger-text');
+                    this.panel = this.container.querySelector('.morph-panel');
+                    this.viewport = this.container.querySelector('.morph-viewport');
+                    this.hiddenInput = this.container.querySelector('input[type="hidden"]');
+                    this.placeholder = this.container.getAttribute('data-placeholder') || 'Select Option';
+                    
+                    this.isOpen = false;
+                    this.init();
+                }
+
+                init() {
+                    this.trigger.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.isOpen ? this.close() : this.open();
+                    });
+
+                    const options = this.viewport.querySelectorAll('.morph-item');
+                    options.forEach(opt => {
+                        opt.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            this.select(opt);
+                        });
+                    });
+
+                    this.viewport.addEventListener('scroll', () => {
+                        if (this.viewport.scrollTop > 10) {
+                            this.panel.classList.add('show-top-blur');
+                        } else {
+                            this.panel.classList.remove('show-top-blur');
+                        }
+                    });
+                }
+
+                open() {
+                    SingleMorphDropdown.closeAllOthers(this);
+
+                    this.isOpen = true;
+                    this.container.classList.add('menu-open');
+
+                    const totalScrollHeight = Math.min(this.viewport.scrollHeight, 380);
+                    const safeFallDistance = (totalScrollHeight - 20) + 'px';
+                    this.container.style.setProperty('--calculated-fall-distance', safeFallDistance);
+
+                    setTimeout(() => {
+                        if (this.isOpen) {
+                            this.panel.classList.add('impact-stretch');
+                        }
+                    }, 650);
+                }
+
+                close() {
+                    this.isOpen = false;
+                    this.container.classList.remove('menu-open');
+                    this.panel.classList.remove('impact-stretch');
+                }
+
+                select(optionElement) {
+                    const value = optionElement.getAttribute('data-value') || optionElement.innerText;
+                    const text = optionElement.innerText;
+
+                    if (this.hiddenInput) {
+                        const previousVal = this.hiddenInput.value;
+                        this.hiddenInput.value = value;
+                        
+                        if (previousVal !== value) {
+                            const changeEvent = new CustomEvent('change', {
+                                bubbles: true,
+                                detail: { value: value, text: text }
+                            });
+                            this.container.dispatchEvent(changeEvent);
+                        }
+                    }
+
+                    this.triggerText.innerText = text;
+
+                    optionElement.classList.add('clicked');
+                    setTimeout(() => {
+                        optionElement.classList.remove('clicked');
+                        this.close();
+                    }, 300);
+                }
+
+                static closeAllOthers(activeInstance) {
+                    const activeDropdowns = document.querySelectorAll('.morph-dropdown.menu-open');
+                    activeDropdowns.forEach(el => {
+                        if (el.morphInstance && el.morphInstance !== activeInstance) {
+                            el.morphInstance.close();
+                        }
+                    });
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const elements = document.querySelectorAll('.morph-dropdown');
+                elements.forEach(el => {
+                    if (!el.morphInstance) {
+                        el.morphInstance = new SingleMorphDropdown(el);
+                    }
+                });
+
+                document.addEventListener('click', () => {
+                    const openDropdowns = document.querySelectorAll('.morph-dropdown.menu-open');
+                    openDropdowns.forEach(el => {
+                        if (el.morphInstance) {
+                            el.morphInstance.close();
+                        }
+                    });
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
